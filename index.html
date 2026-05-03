@@ -1,0 +1,230 @@
+```html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>業務ナビ</title>
+
+<style>
+body{
+margin:0;
+padding:20px;
+font-family:sans-serif;
+background:#f3f3f3;
+max-width:640px;
+margin:auto;
+}
+
+h1{
+text-align:center;
+font-size:38px;
+margin:10px 0 20px;
+}
+
+#loginBox,#appBox{
+background:white;
+padding:20px;
+border-radius:20px;
+box-shadow:0 4px 10px rgba(0,0,0,.08);
+}
+
+#appBox{display:none;}
+
+input{
+width:100%;
+padding:16px;
+font-size:24px;
+border-radius:14px;
+border:2px solid #ccc;
+box-sizing:border-box;
+margin-bottom:14px;
+}
+
+button{
+width:100%;
+padding:18px;
+font-size:24px;
+border:none;
+border-radius:14px;
+cursor:pointer;
+}
+
+#loginBtn{
+background:#007aff;
+color:white;
+}
+
+#searchBtn{
+background:#007aff;
+color:white;
+margin-top:10px;
+}
+
+#error{
+color:red;
+text-align:center;
+margin-top:10px;
+font-size:18px;
+}
+
+#question{
+font-size:34px;
+font-weight:bold;
+text-align:center;
+margin:25px 0;
+}
+
+.choice{
+display:block;
+width:100%;
+padding:22px;
+margin:12px 0;
+font-size:28px;
+font-weight:bold;
+border-radius:22px;
+background:white;
+border:5px solid;
+cursor:pointer;
+}
+
+.red{border-color:#ff3b30;}
+.yellow{border-color:#f7c600;}
+.blue{border-color:#007aff;}
+.green{border-color:#34c759;}
+
+#backBtn{
+background:#444;
+color:white;
+margin-top:16px;
+display:none;
+}
+</style>
+</head>
+
+<body>
+
+<h1>業務ナビ</h1>
+
+<div id="loginBox">
+<input type="password" id="pw" placeholder="パスワード入力">
+<button id="loginBtn" onclick="login()">ログイン</button>
+<div id="error"></div>
+</div>
+
+<div id="appBox">
+
+<input id="keyword" placeholder="検索ワード">
+<button id="searchBtn" onclick="searchWord()">検索</button>
+
+<div id="question">読み込み中...</div>
+<div id="choices"></div>
+
+<button id="backBtn" onclick="goBack()">戻る</button>
+
+</div>
+
+<script>
+const PASSWORD = "51035026";
+
+const apiURL =
+"https://script.google.com/macros/s/AKfycbxvkNGcLpMG1cjVWxwiiIDuxqOQ6fVs3iYrQqYNYXy1U-mfsZWaXnrXFGHSJnjddZ_J/exec";
+
+let data = [];
+let historyStack = [];
+
+function login(){
+const val = document.getElementById("pw").value;
+
+if(val === PASSWORD){
+document.getElementById("loginBox").style.display="none";
+document.getElementById("appBox").style.display="block";
+loadData();
+}else{
+document.getElementById("error").innerText="パスワードが違います";
+}
+}
+
+function loadData(){
+fetch(apiURL)
+.then(res=>res.json())
+.then(json=>{
+data=json;
+showQuestion("1");
+})
+.catch(()=>{
+document.getElementById("question").innerText="取得失敗";
+});
+}
+
+function showQuestion(id){
+
+const rows=data.filter(r=>String(r.id)===String(id));
+
+if(rows.length===0){
+document.getElementById("question").innerText="完了";
+document.getElementById("choices").innerHTML="";
+return;
+}
+
+document.getElementById("question").innerText=rows[0].question;
+
+const colors=["red","yellow","blue","green"];
+
+document.getElementById("choices").innerHTML=
+rows.map((r,i)=>`
+<button class="choice ${colors[i%4]}"
+onclick="nextPage('${r.next_id}')">
+${r.choice_text}
+</button>
+`).join("");
+
+document.getElementById("backBtn").style.display=
+historyStack.length?"block":"none";
+}
+
+function nextPage(id){
+historyStack.push(id);
+showQuestion(id);
+}
+
+function goBack(){
+
+if(historyStack.length<=1){
+historyStack=[];
+showQuestion("1");
+return;
+}
+
+historyStack.pop();
+const prev=historyStack.pop();
+showQuestion(prev);
+}
+
+function searchWord(){
+
+const key=document.getElementById("keyword").value.trim();
+if(!key)return;
+
+const result=data.filter(r =>
+String(r.question).includes(key) ||
+String(r.choice_text).includes(key)
+);
+
+document.getElementById("question").innerText="検索結果："+key;
+
+const colors=["red","yellow","blue","green"];
+
+document.getElementById("choices").innerHTML=
+result.map((r,i)=>`
+<button class="choice ${colors[i%4]}"
+onclick="nextPage('${r.next_id}')">
+${r.question} ▶ ${r.choice_text}
+</button>
+`).join("");
+}
+</script>
+
+</body>
+</html>
+```
